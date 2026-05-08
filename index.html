@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sétatúra — Indul a menet</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Libre+Baskerville:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a1510;
+      --paper: #f5f0e8;
+      --aged: #c8b89a;
+      --rust: #8b3a2a;
+      --gold: #b8960c;
+      --shadow: rgba(26,21,16,0.18);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Libre Baskerville', serif;
+      overflow-x: hidden;
+    }
+
+    /* GRAIN OVERLAY */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 4rem 2rem 6rem;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 70% 40%, rgba(184,150,12,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 80%, rgba(139,58,42,0.07) 0%, transparent 50%),
+        var(--paper);
+    }
+
+    /* Decorative tram lines */
+    .tram-lines {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .tram-lines::before {
+      content: '';
+      position: absolute;
+      left: 15%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--aged) 0px,
+        var(--aged) 20px,
+        transparent 20px,
+        transparent 35px
+      );
+      opacity: 0.3;
+    }
+
+    .tram-lines::after {
+      content: '';
+      position: absolute;
+      left: calc(15% + 12px);
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--aged) 0px,
+        var(--aged) 20px,
+        transparent 20px,
+        transparent 35px
+      );
+      opacity: 0.3;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .stamp {
+      display: inline-block;
+      border: 3px solid var(--rust);
+      color: var(--rust);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      padding: 0.4em 1em;
+      margin-bottom: 2.5rem;
+      transform: rotate(-1.5deg);
+      opacity: 0.85;
+    }
+
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3.5rem, 9vw, 8rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--rust);
+    }
+
+    .hero-sub {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      color: var(--aged);
+      text-transform: uppercase;
+      margin-bottom: 3rem;
+    }
+
+    .scroll-hint {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: var(--aged);
+      text-transform: uppercase;
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+
+    .scroll-hint::before {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 1px;
+      background: var(--aged);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    /* METRO BADGE */
+    .metro-badge {
+      position: absolute;
+      right: 8%;
+      top: 50%;
+      transform: translateY(-50%) rotate(3deg);
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: var(--rust);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--paper);
+      text-align: center;
+      box-shadow: 4px 4px 0 var(--ink);
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(-50%) rotate(3deg); }
+      50% { transform: translateY(calc(-50% - 8px)) rotate(3deg); }
+    }
+
+    .metro-badge .line {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .metro-badge .text {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      line-height: 1.4;
+      padding: 0 0.5rem;
+    }
+
+    /* SECTION */
+    .section {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 5rem 2rem;
+      position: relative;
+    }
+
+    /* CHAT BUBBLE */
+    .chat-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .narrator-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--aged);
+      margin-bottom: 1rem;
+    }
+
+    .speech-bubble {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 2.5rem 3rem;
+      position: relative;
+      max-width: 680px;
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -24px;
+      left: 60px;
+      border: 12px solid transparent;
+      border-top-color: var(--ink);
+    }
+
+    .speech-bubble p {
+      font-size: 1.1rem;
+      line-height: 1.75;
+      font-style: italic;
+    }
+
+    .speech-bubble p + p {
+      margin-top: 1rem;
+    }
+
+    .speech-bubble .highlight {
+      font-style: normal;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* DIVIDER */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin: 4rem 0;
+      color: var(--aged);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--aged);
+      opacity: 0.4;
+    }
+
+    /* STORY CARDS */
+    .story-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+
+    .story-card {
+      background: var(--paper);
+      border: 1px solid rgba(200,184,154,0.5);
+      padding: 2.5rem 3rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+
+    .story-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--aged);
+    }
+
+    .story-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--rust);
+    }
+
+    .story-number {
+      font-family: 'Playfair Display', serif;
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--aged);
+      opacity: 0.3;
+      position: absolute;
+      top: 1rem;
+      right: 2rem;
+      line-height: 1;
+    }
+
+    .story-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--rust);
+      margin-bottom: 1rem;
+    }
+
+    .story-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 1.2rem;
+    }
+
+    .story-card p {
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: rgba(26,21,16,0.8);
+    }
+
+    /* WIND EFFECT */
+    .wind-card {
+      border-top: 3px double var(--aged);
+    }
+
+    .wind-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      display: block;
+      animation: sway 3s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    /* FOOTER */
+    .footer {
+      background: var(--ink);
+      color: var(--paper);
+      text-align: center;
+      padding: 3rem 2rem;
+    }
+
+    .footer .route {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .footer .dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .footer .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    .footer .dot.active {
+      width: 12px;
+      height: 12px;
+      background: var(--rust);
+    }
+
+    .footer .dot-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      color: var(--aged);
+      text-transform: uppercase;
+    }
+
+    .footer p {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--aged);
+      letter-spacing: 0.1em;
+    }
+
+    /* WALKING FIGURE */
+    .walking-strip {
+      background: var(--ink);
+      padding: 1.5rem 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .walking-text {
+      display: inline-block;
+      white-space: nowrap;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      animation: marquee 20s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(100vw); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      .metro-badge {
+        width: 80px;
+        height: 80px;
+        right: 4%;
+      }
+      .metro-badge .line { font-size: 1.8rem; }
+      .metro-badge .text { font-size: 0.4rem; }
+      .speech-bubble { padding: 1.5rem 1.5rem; }
+      .story-card { padding: 1.5rem 1.5rem; }
+    }
+
+    /* ENTRANCE ANIMATION */
+    .hero-content > * {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: appear 0.8s ease forwards;
+    }
+
+    .hero-content > *:nth-child(1) { animation-delay: 0.1s; }
+    .hero-content > *:nth-child(2) { animation-delay: 0.3s; }
+    .hero-content > *:nth-child(3) { animation-delay: 0.5s; }
+    .hero-content > *:nth-child(4) { animation-delay: 0.7s; }
+
+    @keyframes appear {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .story-card {
+      opacity: 0;
+      transform: translateX(-15px);
+      transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.3s ease;
+    }
+
+    .story-card.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .story-card:hover {
+      transform: translate(-2px, -2px) !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="tram-lines"></div>
+
+    <div class="hero-content">
+      <div class="stamp">📍 Nagyvárad tér — Kiindulópont</div>
+      <h1>Indul<br>a <em>menet</em></h1>
+      <p class="hero-sub">Budapest sétatúra · 2025 · IX. kerület</p>
+      <div class="scroll-hint">Görgess le</div>
+    </div>
+
+    <div class="metro-badge">
+      <span class="line">M3</span>
+      <span class="text">Nagyvárad<br>tér</span>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="walking-strip">
+    <span class="walking-text">
+      🚶 Nagyvárad tér · 🚊 Villamosmegálló · 🏥 SOTE-torony · 🗺️ Budapest IX. kerület · 🚶 Nagyvárad tér · 🚊 Villamosmegálló · 🏥 SOTE-torony · 🗺️ Budapest IX. kerület · 🚶 Nagyvárad tér ·
+    </span>
+  </div>
+
+  <!-- NARRATOR SECTION -->
+  <div class="section">
+    <div class="chat-wrapper">
+      <div class="narrator-label">// A kalauz szól</div>
+      <div class="speech-bubble">
+        <p>Hé, ti! .... Igen ti...</p>
+        <p>Persze, rám se rántsatok mennétek, majd a <span class="highlight">Ferencieken találkozunk</span>, akkor megyek veletek.</p>
+        <p>Addig is egy kis apró érdekesség a térről:</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="section" style="padding-top: 0; padding-bottom: 0;">
+    <div class="divider">Nagyvárad tér titkai</div>
+  </div>
+
+  <!-- STORY CARDS -->
+  <div class="section" style="padding-top: 1rem;">
+    <div class="story-grid">
+
+      <div class="story-card">
+        <span class="story-number">I.</span>
+        <div class="story-tag">Történelmi rejtelem · 1920–1940</div>
+        <h2>A „Zsebtolvajok Akadémiája"</h2>
+        <p>A Nagyvárad térnek a 20. század elején — különösen a két világháború között — volt egy nem hivatalos, de világhíres „intézménye": a zsebtolvaj-iskola. A tér környékén lévő kétes hírű kocsmákban és bérházakban az öreg „szakik" úgy tanították a fiatalokat, hogy egy próbababára tucatnyi apró csengettyűt szereltek, és ráadtak egy zakót. A tanulónak úgy kellett kilopnia a tárcát a belső zsebből, hogy <strong>egyetlen csengő se szólaljon meg.</strong></p>
+      </div>
+
+      <div class="story-card wind-card">
+        <span class="story-number">II.</span>
+        <span class="wind-icon">🌬️</span>
+        <div class="story-tag">Városi legenda · Ma is él</div>
+        <h2>A SOTE-torony és a „Szélcsatorna"</h2>
+        <p>Van egy modernebb megfigyelés is, amit mindenki ismer, aki ott várta már a villamost: a Nagyvárad tér az a hely, ahol <strong>akkor is fúj a szél, ha az egész országban szélcsend van.</strong> A toronyház és az épületek közötti szűk átjárók különös légörvényt keltenek — ezt a helyiek csak „szélcsatornának" hívják.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER / ROUTE MAP -->
+  <footer class="footer">
+    <p class="route">Útvonal</p>
+    <div class="dots">
+      <div>
+        <div class="dot active" style="margin: 0 auto 0.4rem;"></div>
+        <div class="dot-label">Nagyvárad<br>tér</div>
+      </div>
+      <div style="width: 40px; height: 1px; background: rgba(200,184,154,0.3); margin-bottom: 1rem;"></div>
+      <div>
+        <div class="dot" style="margin: 0 auto 0.4rem;"></div>
+        <div class="dot-label">Ferenciek<br>tere</div>
+      </div>
+      <div style="width: 40px; height: 1px; background: rgba(200,184,154,0.3); margin-bottom: 1rem;"></div>
+      <div>
+        <div class="dot" style="margin: 0 auto 0.4rem;"></div>
+        <div class="dot-label">Folytatás<br>hamarosan</div>
+      </div>
+    </div>
+    <p>© Sétatúra Budapest · Minden lépés egy történet</p>
+  </footer>
+
+  <script>
+    // Scroll reveal for story cards
+    const cards = document.querySelectorAll('.story-card');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => {
+            entry.target.classList.add('visible');
+          }, i * 150);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    cards.forEach(card => observer.observe(card));
+  </script>
+
+</body>
+</html>
